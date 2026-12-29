@@ -5,8 +5,8 @@
  *
  *   node tools/test_package.js
  *
- * Covers: one id and version everywhere, 0.2.0 (a test build of the fork,
- * set by hand: an empty Unreleased over its CHANGELOG entry, then 0.1.1's
+ * Covers: one id and version everywhere, 0.2.1 (a build of the fork, set by
+ * hand: an empty Unreleased over its CHANGELOG entry, then 0.2.0's, 0.1.1's
  * and 0.1.0's);
  * every module the code requires listed in
  * mgu-app.json, and only the SDK names it lists; cluster-render's clients
@@ -34,11 +34,11 @@ const pkg = json('package/package.json');
 const appJson = json('package/rhmiData/application.json').application;
 const shrink = json('package/npm-shrinkwrap.json');
 eq([m.id, m.version, appJson.name, appJson.version, shrink.name, shrink.version],
-    ['robertn_fullview', '0.2.0', pkg.name, pkg.version, pkg.name, pkg.version], 'one id and version everywhere: robertn_fullview 0.2.0');
+    ['robertn_fullview', '0.2.1', pkg.name, pkg.version, pkg.name, pkg.version], 'one id and version everywhere: robertn_fullview 0.2.1');
 eq(pkg.name, 'robertn_fullview', 'the package');
 const changelog = read('package/CHANGELOG.md').replace(/\r/g, '');
-ok(/^# Changelog\n\n## Unreleased\n\n## 0\.2\.0\n\n\S[\s\S]*\n## 0\.1\.1\n\n\S[\s\S]*\n## 0\.1\.0\n\n\S/.test(changelog),
-    'its CHANGELOG: an empty Unreleased, then 0.2.0\'s entry, 0.1.1\'s and 0.1.0\'s');
+ok(/^# Changelog\n\n## Unreleased\n\n## 0\.2\.1\n\n\S[\s\S]*\n## 0\.2\.0\n\n\S[\s\S]*\n## 0\.1\.1\n\n\S[\s\S]*\n## 0\.1\.0\n\n\S/.test(changelog),
+    'its CHANGELOG: an empty Unreleased, then 0.2.1\'s entry, 0.2.0\'s, 0.1.1\'s and 0.1.0\'s');
 
 /* the modules */
 eq(m.modules[0], 'src/robertn_fullview.js', 'the entry first');
@@ -98,8 +98,8 @@ ok(used.every((f) => bcSrc.indexOf(`'${f}'`) >= 0), 'every field bc_widget.js re
 
 /* the catalog */
 const release = json('release.json');
-eq(release, { build: 'node tools/build.js', requires: { 'cluster-render': '0.11.90', 'waze-on-cluster': '0.20.3', fullview: '0.1.0' },
+eq(release, { build: 'node tools/build.js', requires: { 'cluster-render': '0.11.91', 'waze-on-cluster': '0.21.6', fullview: '0.1.0' },
     uninstallable: true, mguHmi: ['ID7'] },
-    'requires cluster-render 0.11.90 (the fork\'s, with host_mask and host_layout), waze-on-cluster 0.20.3 (map layouts) and the fullview tool 0.1.0');
+    'requires cluster-render 0.11.91 (the fork\'s, with host_mask and host_layout), waze-on-cluster 0.21.6 (map layouts, from Robert\'s source) and the fullview tool 0.1.0');
 
 console.log(`test_package: ${checks} checks passed`);

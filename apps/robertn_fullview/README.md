@@ -34,7 +34,7 @@ The line under the box:
 | Off | the box unticked |
 | Cluster map: Off | the map is off on the cluster in Maps on cluster |
 | Waiting for Cluster renderer | cluster-render is not running or not connected yet |
-| Update Cluster renderer | cluster-render cannot host the map from layers in a map layout with its mask along the dials or draw text (needs the fork's 0.11.90, below), or refused the masked host |
+| Update Cluster renderer | cluster-render cannot host the map from layers in a map layout with its mask along the dials or draw text (needs the fork's 0.11.91, below), or refused the masked host |
 | Hidden while BMW navigation guides | BMW's own route guides, so Maps on cluster has taken the map away |
 | Waiting for the phone | waze-on-cluster shows no phone map (no stream, a blank or frozen picture, not running) |
 | No speed from the car | no speed from Vehicle2 for 2 s |
@@ -43,15 +43,17 @@ The line under the box:
 
 ## Needs
 
-- **cluster-render 0.11.90**, the fork's test build (Robert's 0.11.0 with a
+- **cluster-render 0.11.91**, the fork's build (Robert's 0.11.6 with a
   host's mask): hosting from layers (`host_layers`), in a map layout
   (`host_layout`) with a place for the turn card (`host_card`), the mask
   that fades the hosted map out along the dials (`host_mask`) and text
   layers (`text`). On a cluster-render without `host_mask` (Robert's own)
   or `host_layout` the map is not put on the panel at all: it would be
   drawn unmasked over BMW's gauges, or stretched.
-- **waze-on-cluster 0.20.3** with Maps on cluster, the map on the cluster:
-  its map layouts (from 0.18.0) and the turn card's place (from 0.20.0).
+- **waze-on-cluster 0.21.6** with Maps on cluster, both from Robert's own
+  source (robertnisipeanu/idrive-apps; this fork does not publish them),
+  the map on the cluster: its map layouts (from 0.18.0) and the turn card's
+  place (from 0.20.0).
 - **The `fullview` tool 0.1.0**: a root helper that copies BMW's font
   (`/mnt/dataro/dataro2/hmi/common/font/BMWTARG.ttf`, which an app cannot
   read) to `/dev/shm/fullview/BMWTARG.ttf`, mode 0644.

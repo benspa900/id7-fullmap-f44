@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "robertn_fullview",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "tree": "package",
   "modules": [
     "src/robertn_fullview.js",
