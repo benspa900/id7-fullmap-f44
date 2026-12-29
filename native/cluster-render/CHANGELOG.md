@@ -2,10 +2,11 @@
 
 ## Unreleased
 
-## 0.11.90
+## 0.11.91
 
-A test build of the fork sorinacio/idrive-apps: Robert's 0.11.0 with the
-host mask below added. It is not one of Robert's releases.
+A build of the fork sorinacio/idrive-apps: Robert's 0.11.6 with the host
+mask below added (0.11.90 added it to his 0.11.0). It is not one of Robert's
+releases.
 
 A host can fade the hosted picture out along the KOMBI4 cluster's dials
 (`mask_mode` 1 and `mask_feather`, 28 to 160 px; the hello's `host_mask`):
@@ -13,6 +14,32 @@ a map hosted on the panel then covers the middle of the cluster while BMW's
 speedometer, tachometer and bottom strip show through its edge. The shape
 is the one Hyperionism's Cockpit+ fitted on the car, with an edge that
 stays still on a moving map.
+
+## 0.11.6
+
+On iDrive 7, road and background colours stay steady as the cluster map
+moves. Fine detail returns when the map settles.
+
+## 0.11.5
+
+- Keep a single set of gauges when the example reconnects during startup.
+
+## 0.11.4
+
+Replacing a scene on iDrive 7 avoids an extra two-second pause on the cluster.
+
+## 0.11.3
+
+Recover from a failed overlay and keep other layers visible when an app sends an invalid frame or display setting.
+
+## 0.11.2
+
+Route shutdown signals through the renderer’s event loop even when logging is enabled, so the renderer can release its display slots and disconnect cleanly.
+
+## 0.11.1
+
+On iDrive 7, the map can still appear when the instrument cluster refuses
+a different panel and a display reply is missing or delayed.
 
 ## 0.11.0
 

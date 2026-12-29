@@ -31,7 +31,7 @@ available. Try starting a route if the app sends no map while idle.
 The app listens automatically, including after reconnecting.
 
 - **Built in** means BMW already offers a cluster display. Leave it as is.
-- On cars with cluster coding 7 and a compatible CarPlay build,
+- On cars with cluster coding 7 or 9 and a compatible CarPlay build,
   **Patched** means the phone can be offered a display. The cluster still
   needs to request and decode it. This is experimental.
 - **Waiting for the phone** means there is no live map stream. Select
@@ -98,7 +98,7 @@ See the [iDrive 7 screenshots and controller recording](https://github.com/rober
 - **Map layouts: Applies at next phone connection:** an app you installed
   brought a map layout of its own; reconnect your phone to use it.
 - **Hide BMW's turn box:** ticked (the default), BMW's turn-by-turn box on
-  the cluster is hidden while the map shows.
+  the cluster is hidden while the map shows. Not on iDrive 8.
 - **Turn card** puts the next manoeuvre, arrival time and time left **At
   the top** (the CarPlay default) or **Below the arrow**. The arrival time
   follows iDrive's 12-hour or 24-hour clock. Choose **Off** to hide this
@@ -127,7 +127,7 @@ See the [iDrive 7 screenshots and controller recording](https://github.com/rober
 - **Keep HUD map over BMW's pop-ups:** unticked (the default), the map steps
   aside while BMW's pop-ups and lists show on the HUD (calls, Traffic
   Camera Information, the media source list). Ticked, it
-  stays. Unavailable on iDrive 8.
+  stays. Not on iDrive 8.
 - **Size** adjusts the map width in steps of 5%: from 30% to 85% of the HUD on
   iDrive 7, from 45% to 100% on iDrive 8.
 - **Move left**, **Move right**, **Move up** and **Move down** shift the
@@ -252,6 +252,7 @@ disconnected to keep the private download address out of the image.
 | General and display selection | ![](docs/id8-main-general.png) |
 | HUD size at 75% | ![](docs/id8-main-hud.png) |
 | CarPlay and Android Auto on a cluster with built-in support | ![](docs/id8-main-carplay.png) |
+| CarPlay with the high cluster display patch | ![](docs/id8-main-carplay-patched.png) |
 | Logs | ![](docs/id8-logs-page.png) |
 
 ### iDrive 7 settings previews

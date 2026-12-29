@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+## 0.11.7
+
+- Keep the turn box, head-up display settings and log capture controls in sync across reconnections and driver changes.
+
+## 0.11.6
+
+On iDrive 8, the cluster map status follows the native CarPlay stream
+even when the display patch is off.
+
+## 0.11.5
+
+Keep the map destination in sync with quick selections. Refresh driver settings and restart status when you return to the page.
+
+## 0.11.4
+
+Maintenance update for the map controls. Your driver profiles and map settings stay as you set them.
+
+## 0.11.3
+
+On iDrive 8, the two checkboxes that do not work there are gone: **Hide
+BMW's turn box** and **Keep HUD map over BMW's pop-ups**. The move buttons
+are greyed when the HUD map has no room to move that way.
+
+## 0.11.2
+
+On iDrive 8, the page is in the head unit's display language.
+
 ## 0.11.1
 
 On iDrive 8, the HUD map can be made bigger: **Size** goes from 45% to 100%.

@@ -89,7 +89,6 @@ public:
     /* The card's size, 75-150 (%), around its top or bottom edge. */
     void set_turn_card_size(unsigned pct);
     void set_maneuver(const Maneuver &m);
-    const Maneuver &maneuver() const { return maneuver_; }
 
     /* For poll(): each feed's renderer socket and scale-worker wakeup fd, appended. */
     size_t poll_fds(std::vector<pollfd> *fds) const;
@@ -110,6 +109,9 @@ public:
     void set_frame_size(uint32_t w, uint32_t h, const HudPart &hud = HudPart());
     void offer(std::vector<uint8_t> *atlas, uint64_t id, int64_t now_ms);
     void repeat(uint64_t id, int64_t now_ms);
+    /* A copy of the newest whole picture, its size and id; false while no
+     * feed has one. */
+    bool latest(std::vector<uint8_t> *out, uint32_t *w, uint32_t *h, uint64_t *id) const;
     /* hosted_vpp_scale: the part the cluster's feed asks the decoder for
      * (MapFeed::part), while the HUD is off (its feed scales the whole
      * frame); and a frame that is a part, to the cluster's feed only. */

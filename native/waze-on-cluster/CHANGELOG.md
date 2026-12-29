@@ -2,6 +2,47 @@
 
 ## Unreleased
 
+## 0.21.6
+
+For steadier map colours on iDrive 7, install the Cluster renderer update too.
+
+## 0.21.5
+
+- Ignore invalid numbers for the size and position of the head-up display map. Report the current connection or settings error after reconnecting and clear it after a successful retry.
+
+## 0.21.4
+
+On iDrive 8 with CarPlay 23.12.3 and the high instrument cluster, Maps
+on cluster can offer the map display over 5 GHz even when only the main
+screen appears.
+
+## 0.21.3
+
+Clear stale directions when Android Auto restarts. Keep map layout registration consistent when saving a layout fails.
+
+## 0.21.2
+
+Maintenance update for video playback and map positioning. Your map size and position stay the same.
+
+## 0.21.1
+
+Android Auto's map shows on the cluster and the HUD again when the phone is
+connected over 2.4 GHz Wi-Fi. The phone takes a 1920x1080 cluster map over
+5 GHz only, and the car offered it nothing else since 0.18.0; it now offers
+1280x720 as well. On 2.4 GHz, map layouts larger than 1280x720 are not
+available. Restart the head unit once after the update.
+
+## 0.21.0
+
+Other tools and apps can read the map's pictures as Maps on cluster decodes
+them, so none has to decode the stream again. Nothing changes for those
+that don't.
+
+## 0.20.4
+
+On iDrive 8, the HUD map fills its area. On M cars a dark strip was left
+around it, and the map was smaller than its size setting.
+
 ## 0.20.3
 
 On iDrive 8, the HUD map can fill the whole width of the HUD's map area.

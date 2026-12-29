@@ -3,8 +3,8 @@
 Seven edits to carplay let waze-on-cluster receive the CarPlay
 instrument-cluster map, at the size it displays and from the phone's
 connection, on a head unit coded `KI_KOMBI_VARIANT` 7. On iDrive 8's
-carplay, which reads its cluster display from carplay.conf, Edit 1 alone
-makes it offer the cluster display to an IC box that draws the map itself
+carplay, which reads its cluster display from carplay.conf, coding 7 uses
+Edit 1 and coding 9 uses the alternate-display check
 ("carplay.conf" below). This tool applies them in
 carplay's memory at each start it arms, and `/usr/bin/carplay` stays
 as it ships ("In memory"). `carplay_patch.js` locates and checks them and
@@ -136,7 +136,7 @@ patched like any other build, whatever else differs (another firmware
 image, or bytes another tool left in a geometry immediate the classifier
 reads as stock).
 
-**The cluster coding.** The patch is made for cars coded
+**The cluster coding.** The variant edit is made for cars coded
 `KI_KOMBI_VARIANT` 7 (`high_4_1`), the value Edit 1 remaps and the cluster
 whose map slot, safe area and crop this tool's geometry was measured on
 ("The coding gate stays at 7" below). Both patchers read the coding as
@@ -147,7 +147,8 @@ names it by the one file in `/run/variant/kombi`: `high_4_1` (7),
 `ic_box_high` (9), `ic_box_mid` (10), `nicht_aktiv` (0), `high_35up` (1),
 `mid_35up_apix` (2), and so on. No offset into the coding image is read,
 so a CAFD whose layout differs reads the same. `status` prints it
-(`coding: kombi <name>`, or `unreadable (...)`). The plan refuses every
+(`coding: kombi <name>`, or `unreadable (...)`). Except for the iDrive 8
+CarPlay display check on coding 9 ("carplay.conf"), the plan refuses every
 other cluster: `ic_box_high` and `ic_box_mid`, which CarPlay and Android
 Auto stream the map to themselves, as `built in on this cluster (kombi
 <name>: CarPlay and Android Auto stream the cluster map themselves)`;
@@ -158,13 +159,12 @@ car is recoded, so any reading but `high_4_1` is read again a second later,
 until two reads in a row agree (three tries), before a plan is refused or
 turned off; a folder that keeps changing reads as unreadable. A folder
 holding anything but one name of letters, digits and underscores reads as
-`kombi unexpected`, another cluster. `patchd`
-reports the same conflict for both patches, an install and the Patch
-buttons plan nothing, an install puts an earlier patch of ours back as
-it ships (on 9 and 10 the cluster's own map then takes over), and the app
-shows `Status: Built in`, `Status: Not supported — no cluster display` or
-`Status: Not supported — this cluster` with no Patch button. A coding
-that cannot be read is planned as 7, on trial ("Boot recovery").
+`kombi unexpected`, another cluster. For a refused coding, `patchd`
+reports the conflict for that target, plans nothing and restores any
+earlier file patch on install.
+The app shows `Status: Built in`, `Status: Not supported — no cluster display` or
+`Status: Not supported — this cluster` with no Patch button. Only iDrive 7 assumes
+7 on trial for unreadable coding ("Boot recovery").
 `--unproven`, which earlier releases' records pass, is accepted and
 changes nothing.
 
@@ -837,7 +837,7 @@ Compare the suggestion, AVAILABLE, the cluster request, decoder readiness
 and first frame in that order. A gap before a request cannot be fixed by
 changing the URL of a later ShowUI.
 
-Its patch is Edit 1 alone: no self-start, no geometry,
+Each coding uses one in-memory edit. There is no self-start, no geometry,
 no copy of carplay.conf, and nothing is redirected. In the build with
 build-id `b5e23a5ae24bc38ff295a5c7c56b20bf932c13d5` (6 642 928 bytes,
 sha256 `1df38d19…`; file offset equals virtual address in its first
@@ -845,7 +845,24 @@ sha256 `1df38d19…`; file offset equals virtual address in its first
 
 | | offset | stock | patched |
 |---|---|---|---|
-| variant (slot 7 of 12, table `0x54a114`) | `0x54a130` | `ec b0 ee ff` → OTHER | `bc b0 ee ff` (slot 9's, IC_HIGH) |
+| coding 7 (slot 7 of 12, table `0x54a114`) | `0x54a130` | `ec b0 ee ff` → OTHER | `bc b0 ee ff` (slot 9's, IC_HIGH) |
+| coding 9 (alternate display) | `0x3e81bb` | load `alternateDisplays` into EAX | `mov eax,1` and two NOPs |
+
+**Coding 9.** The converter already returns IC_HIGH. The same predicate
+at `0x3e81a0` controls adding the display (`0x3ead0e`) and starting its
+handler (`0xb8ca4`). ConfigCollector copies the provisioning values to
+`+0x108`. Byte 8 is `alternateDisplays`, read from `second_Video`.
+When it is false even a 5 GHz session gets only the main display.
+The replacement load preserves the hardware comparison's flags, the
+IC_HIGH/IC_MID test and the MGU21 check for a 5G Wi-Fi channel. It
+leaves the stored settings, variant table and AVB destination alone.
+The locator requires a unique provisioning check, verifies both branches
+and checks that the refusal logger and the display builder both call
+this predicate. The builder branches on its result and is called before
+`ConfigCollector::setupDisplaysConfiguration`. The plan records coding 9
+so recovery can detect a recode.
+The daemon reports `built_in` separately from patch availability so the
+map row can follow the native stream even after removal.
 
 **The cluster draws the map.** On iDrive 8 the cluster map is BMW's own
 chain. The coding check found in the head unit is in carplay's converter.
@@ -906,9 +923,9 @@ their own strings, each loaded. Edit 1 is found as on any build. `plan`
 refuses `--panel mid`, `--res`, `--safe`, `--sink` and `--capture` on such
 a build.
 
-A plan requires MainApp-21, readable coding 7 and a usable GNU build-id.
+A plan requires MainApp-21, readable coding 7 or 9 and a usable GNU build-id.
 The locator checks the converter and its full mapping in the installed
-binary. It takes the address of slot 7 and the IC_HIGH value from slot 9
+binary. For coding 7 it takes the address of slot 7 and the IC_HIGH value from slot 9
 of that same table. Ambiguous converters and unknown layouts are refused.
 The preload checks the build-id and original bytes before applying the
 plan. These checks identify a compatible CarPlay implementation. Only a
@@ -1066,7 +1083,7 @@ shows.
 | the pristine build (any build whose sites are found and verify), no backup of ours | plans the patch in memory and arms carplay's next start (pending), on trial until it ran healthy on this car ("Boot recovery") | nothing |
 | a patch of ours (an earlier release's), with our verified backup or, without one, on a build `SHIPPED` knows | puts the file back as it ships, drops our backup, then plans and arms as above; nothing pending where the running carplay holds the plan's bytes | puts the file back, drops our backup |
 | a patch of ours plus another tool's change elsewhere (`foreign: yes`) | nothing: a conflict, the file and its backup left as they are, nothing armed | puts our edits back, keeps theirs, drops our backup |
-| a car coded otherwise than `high_4_1` (`KI_KOMBI_VARIANT` 7; a coding that cannot be read is planned as 7) | puts a patch of ours back as it ships and drops an enabled plan in memory; plans nothing: a conflict (`built in on this cluster (kombi ic_box_high or ic_box_mid: …)`, `not supported on this car (kombi nicht_aktiv: no cluster display is coded)`, `not supported on this cluster (kombi <name>; …)`) | as on any car |
+| a coding outside the supported cases (7 and the coding 9 case above, unreadable coding assumed 7 only on iDrive 7) | puts a patch of ours back as it ships and drops an enabled plan in memory; plans nothing: a conflict (`built in on this cluster (kombi ic_box_high or ic_box_mid: …)`, `not supported on this car (kombi nicht_aktiv: no cluster display is coded)`, `not supported on this cluster (kombi <name>; …)`) | as on any car |
 | another build by its build-id beside our backup (a car software update replaced carplay after an earlier release patched it) | drops the backup of the build no longer there, leaves carplay as it is, then plans and arms as for the pristine build | drops our backup |
 | another build beside our backup that its build-id does not tell (the same build-id, another size, or no build-id) | nothing: a conflict (`carplay is another build than our backup`) | nothing |
 | the original with our backup (CarPlay's Remove patch button was used, or boot recovery removed the patch), or a patch in memory turned off (Remove patch: whatever carplay is, a firmware update's included; boot recovery: the carplay it turned off, another one is planned again on trial) | nothing: the map stays off; the first install on HIGH F applies it again ("Supported head units"), except where boot recovery removed the patch | drops our backup |
@@ -1758,7 +1775,7 @@ end 5
 
 With Cinemo's Android Auto library and aapd's listener located, one more
 line comes before `end`, `aa-layouts …`, the copy of aapd.conf asks for a
-1920x1080 stream, and the record is v 6 ("Android Auto's cluster map
+1920x1080 stream or else the 1280x720 one, and the record is v 7 ("Android Auto's cluster map
 layouts" below).
 
 **aapd.conf in memory too.** aapd reads its cluster geometry from
@@ -2072,8 +2089,7 @@ provider's name instead. A coding that cannot be read is planned as 7, on
 trial. `patchd` reports `ic_box_high` and `ic_box_mid` as `built in on this
 cluster (…)`, `nicht_aktiv` as `not supported on this car (kombi
 nicht_aktiv: no cluster display is coded)` and any other as `not supported
-on this cluster (kombi <name>; the map is made for high_4_1)`, as CarPlay's
-("The cluster coding").
+on this cluster (kombi <name>; the map is made for high_4_1)`, on iDrive 7.
 
 ### The edits
 
@@ -2234,8 +2250,7 @@ and the crop were measured on a `KI_KOMBI_VARIANT` 7 (`high_4_1`) cluster
 only. Raw 9 and 10 (`ic_box_high`, `ic_box_mid`) are other cluster
 hardware, which takes aapd's and carplay's own cluster stream at its own
 geometry (carplay: IC_HIGH 1920x900, IC_MID 1920x720), and nothing places
-this tool's map slot there: aapd and carplay show the map on those
-clusters as they ship. The other values name other clusters again. So the
+this tool's map slot there: the coding 9 CarPlay edit leaves this geometry alone. The other values name other clusters again. So the
 plan refuses every raw value but 7, on every build: 9 and 10 as built in,
 0 as no cluster display, the rest as not supported on this cluster; a
 coding that cannot be read is planned as 7.
@@ -2296,6 +2311,19 @@ dispLeft=0, dispTop=0, dpi=180` and the same insets for both, with
 session file (or the same rect of `src_crop` without it), so `woc/map` is
 the same picture at 1088x480.
 
+**The 1280x720 stream after it.** Android Auto goes through a display's
+codecs in the order the car lists them and takes the first it allows. Over
+Wi-Fi at 2500 MHz or below it allows 800x480 and 1280x720 only, and a
+display other than the main one with no codec allowed is left out: the phone
+connects, guides and never sets the cluster display up (Android Auto 18.2:
+`VideoCodecResolutionType … is not allowed due wireless frequency`). The same
+goes for a phone whose encoder cannot make 1920x1080. BMW's own main display
+lists 1080p, 720p and 480p for it. So the copy's `CODEC_SUPPORTED` lists a
+second codec for `12.3`, `WOC_720P`, defined right after the first with the
+1280x720 stream above: `aapd_conf.js` puts both in as text, the rest of the
+file as it was. aapd reads every codec listed, numbers them in that order
+and grants the one the phone picks.
+
 **Turn card hidden** (`/var/opt/waze-on-cluster/aa-card`). This aapd has no
 setting for Android Auto's own flag to hide the card, so the UI is the whole
 picture with the safe area from its top (592x672 at 336,0), where Maps pins
@@ -2320,8 +2348,9 @@ The cluster map's layouts (`woc/map`, `woc/panel` and those apps and tools
 register in the catalogue, `/var/opt/waze-on-cluster/layouts`: `woclayouts
 1`, `gen <16 hex>`, lines `layout <owner>/<name> <w> <h> <safe w> <safe h>
 <safe x> <safe y>`, `end`; a file missing or not whole means the built-ins
-alone) are, on Android Auto, sets of margins and insets inside one 1920x1080
-cluster stream: the phone draws its UI in the stream less the margins, and
+alone) are, on Android Auto, sets of margins and insets inside one cluster
+stream, 1920x1080 or, for a phone that does not take it, 1280x720 ("The
+geometry"): the phone draws its UI in the stream less the margins, and
 keeps its own UI (the turn card) inside the content insets. The stream's
 size is fixed for a session; Cinemo's display can change the margins and
 insets during it, which the phone takes without a reconnect (it redraws in
@@ -2331,7 +2360,7 @@ the new area, with its own loading screen for 1–5 s).
 listener are located, aapd's plan holds one more line before `end`:
 
 ```
-aa-layouts /var/opt/waze-on-cluster/layouts /run/waze-on-cluster/layouts /run/waze-on-cluster/view.sock 523deb44ffc333af0ee3cdd15f741548cc3bd0eb 780 438 0 0 500 234 150 54 250 1b0 0 0 500 234 6 12 1 f 10 11 1 9011c8 5 9012a0 4 5
+aa-layouts /var/opt/waze-on-cluster/layouts /run/waze-on-cluster/layouts /run/waze-on-cluster/view.sock 523deb44ffc333af0ee3cdd15f741548cc3bd0eb 780 438 0 0 500 234 150 54 250 1b0 0 0 500 234 6 12 1 f 10 11 1 9011c8 5 9012a0 4 5 2 500 2d0
 ```
 
 The catalogue, the folder of the select request and of aapd's state, the
@@ -2340,7 +2369,7 @@ stream (1920x1080), `woc/map`'s UI, safe area and crop in it (`x y w h`
 each; aapd_conf.js `mapLayout`, by the density and card), and the facts
 `aapd_patch.js plan` locates in `/usr/lib/cinemo/libNmeAndroidAuto.so`
 (`WOC_CINEMO_AA`) and in aapd (`cinemo_aa_layouts_locate.js`), no list of
-builds deciding them:
+builds deciding them, and last the second stream (1280x720):
 
 | | libNmeAndroidAuto `523deb44…` / aapd 22.39.3 |
 |---|---|
@@ -2348,16 +2377,18 @@ builds deciding them:
 | `GetDisplay` | slot 18 (`0x3f8a0`), its log text |
 | the display | `CinemoAndroidAutoDisplay` (vtable `0x3c3bd8`): `Release` slot 1 (`add rdi,0x10 ; jmp NmeUnknown::Release`); `SetMargins`, `SetContentInsets`, `SetStableContentInsets` slots 15, 16, 17, right after `SetVideoFocus`, each by its log text, each forwarding to a function (`0x75950`, `0x75a10`, `0x75ad0`) that takes the display's lock and returns `0xd` with `Unable to <name>() without active player or correct configuration!` |
 | the cluster display | index 1: `Application::initAlternateDisplays()` calls `GetDisplay` (`[rax+0x90]`) with `mov edx,1` (`0x9a0bd`) |
-| aapd's listeners | `CinemoAndroidAutoEvents` (RTTI `N4aapd5utils6cinemo23CinemoAndroidAutoEventsE`): its base at `+0x18` (vtable `0x9011c8`) has the thunk to `OnEndSession` (`0x2c5e30`) in slot 5; its base at `+0x30` (vtable `0x9012a0`) the thunks to `OnVideoReady(uint32)` (`0x2c7eb0`) in slot 4 and to `OnVideoUiConfigChange(uint32, int, const CinemoAndroidAutoInsets&, int, const CinemoAndroidAutoInsets&, int, const CinemoAndroidAutoInsets&, int, CINEMO_ANDROIDAUTO_UI_THEME)` (`0x2c8030`) in slot 5; each function by the name its logging loads, with that argument list, each thunk adjusting `this` by its base's offset |
+| aapd's listeners | `CinemoAndroidAutoEvents` (RTTI `N4aapd5utils6cinemo23CinemoAndroidAutoEventsE`): its base at `+0x18` (vtable `0x9011c8`) has the thunk to `OnEndSession` (`0x2c5e30`) in slot 5; its base at `+0x30` (vtable `0x9012a0`) the thunks to `OnVideoReady(uint32)` (`0x2c7eb0`) in slot 4 and to `OnVideoUiConfigChange(uint32, int, const CinemoAndroidAutoInsets&, int, const CinemoAndroidAutoInsets&, int, const CinemoAndroidAutoInsets&, int, CINEMO_ANDROIDAUTO_UI_THEME)` (`0x2c8030`) in slot 5 and to `OnVideoConfig(uint32, uint32)` (`0x2c7b20`) in slot 2; each function by the name its logging loads, with that argument list, each thunk adjusting `this` by its base's offset |
 
 `cinemo_aa_layouts_locate_test.js` locates both and refuses copies of them
 changed where a fact is anchored; iDrive 8's library (`945c30d1…`) is
 refused. Without the line (the library missing or not located, aapd's
 listener not located: why in the plan's summary, `layouts`, and the
 record's) the plan and the copy are as above: the 1280x720 stream and one
-layout. A plan with the line is record v 6, which releases before 0.18.0
+layout. A plan with the line is record v 7, which releases before 0.21.1
 do not read: their library would refuse the line, and with it the whole
-plan. The library is not one of the record's inputs: a firmware update that
+plan. Releases 0.18.0 to 0.21.0 wrote the line without `OnVideoConfig`'s
+slot and the second stream, as record v 6; such a plan is still applied, with
+its one stream, until the next one is made. The library is not one of the record's inputs: a firmware update that
 replaced it but not aapd leaves a line naming the old build, which the hook
 then leaves alone; the stream stays 1920x1080 with `woc/map` in it.
 
@@ -2373,7 +2404,7 @@ the line names.
 - `SetCallbacks(a, b, c)`: aapd's `CinemoAndroidAutoEvents` constructor
   calls it with its bases at `+0x10`, `+0x18` and `+0x30` (`0x2c5a35`). The
   two whose vtables are the line's core and video listeners get a copy each,
-  whose `OnEndSession`, `OnVideoReady` and `OnVideoUiConfigChange` write a
+  whose `OnEndSession`, `OnVideoConfig` and `OnVideoUiConfigChange` write a
   byte to a pipe the main loop reads and then call aapd's. For the cluster
   display (index 1), `OnVideoUiConfigChange` also sends the render `view
   <w> <h> <x> <y> <monotonic ms>` when the phone's margins and content
@@ -2384,7 +2415,10 @@ the line names.
   iterates; the first callback checks it; its watches are made when
   `SetCallbacks` hooks the listeners, never from the library's
   constructor): at the cluster display's first
-  `OnVideoReady` of a session, the areas are written to
+  `OnVideoConfig` of a session, which follows its `OnVideoReady` when the
+  phone starts the stream and gives the place in the list of the codec it
+  took (0 the 1920x1080 stream, 1 the 1280x720 one), the areas that fit that
+  stream are written to
   `/run/waze-on-cluster/layouts/aa.session` and the phone is taken to be at
   `woc/map`'s margins and insets, the ones aapd registered. Each `select
   <seq> <index>` written to `layouts/aa.request` calls `GetDisplay(1)`,
@@ -2410,7 +2444,8 @@ the line names.
   rest of aapd's run. Nothing is retried in a loop.
 - `aa.session` names aapd's process (`pid <pid>`, its second line), and
   says `off <why>` from aapd's start until a session's areas are written,
-  and whenever the hook is off: the stream is the plan's, and the render
+  from a session's end until the next one's (which may have the other
+  stream), and whenever the hook is off: the stream is the plan's, and the render
   serves it as `woc/map`. The off file is written by the library's
   constructor at aapd's start (`off no session yet`, or why the hook is
   off), and again each time the hook turns off. The hook is off for the
@@ -2441,7 +2476,7 @@ the line names.
 
 The areas: `woc/map` (index 0) the line's UI and safe area, its rect for
 the render the line's crop; `woc/panel` (1) the stream's top 1920x720, all
-of it safe; each catalogue layout its size at (0,0) with its safe area,
+of it safe, in the 1920x1080 stream only; each catalogue layout that fits the stream its size at (0,0) with its safe area,
 sorted by id. Margins are the stream less the area, content and stable
 insets the area less its safe area. Layouts with the same margins and
 insets share an area; one with `woc/map`'s margins and insets whose rect
@@ -2449,7 +2484,8 @@ is not `woc/map`'s crop is left out (the phone could not tell them apart).
 The catalogue is read with carplay's rules and code (`lay_catalogue`); one
 on file that does not check gives the built-ins with `gen builtin fallback
 <its gen, or ->`. The session file is carplay.session's with a `stream
-1920 1080` line after its `pid` line (its third line).
+1920 1080` (or `stream 1280 720`) line after its `pid` line (its third
+line).
 
 The phone takes each of the three requests on its own (one RESIZE each;
 the emulator's Android Auto 18.1 answers each with `0x800A` within
