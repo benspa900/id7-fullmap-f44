@@ -34,10 +34,10 @@ const pkg = json('package/package.json');
 const appJson = json('package/rhmiData/application.json').application;
 const shrink = json('package/npm-shrinkwrap.json');
 eq([m.id, m.version, appJson.name, appJson.version, shrink.name, shrink.version],
-    ['robertn_fullview', '0.2.1', pkg.name, pkg.version, pkg.name, pkg.version], 'one id and version everywhere: robertn_fullview 0.2.1');
+    ['robertn_fullview', '0.2.2', pkg.name, pkg.version, pkg.name, pkg.version], 'one id and version everywhere: robertn_fullview 0.2.2');
 eq(pkg.name, 'robertn_fullview', 'the package');
 const changelog = read('package/CHANGELOG.md').replace(/\r/g, '');
-ok(/^# Changelog\n\n## Unreleased\n\n## 0\.2\.1\n\n\S[\s\S]*\n## 0\.2\.0\n\n\S[\s\S]*\n## 0\.1\.1\n\n\S[\s\S]*\n## 0\.1\.0\n\n\S/.test(changelog),
+ok(/^# Changelog\n\n## Unreleased\n\n## 0\.2\.2\n\n\S[\s\S]*\n## 0\.2\.1\n\n\S[\s\S]*\n## 0\.2\.0\n\n\S[\s\S]*\n## 0\.1\.1\n\n\S[\s\S]*\n## 0\.1\.0\n\n\S/.test(changelog),
     'its CHANGELOG: an empty Unreleased, then 0.2.1\'s entry, 0.2.0\'s, 0.1.1\'s and 0.1.0\'s');
 
 /* the modules */

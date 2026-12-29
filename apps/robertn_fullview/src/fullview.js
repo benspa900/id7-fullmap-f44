@@ -101,7 +101,7 @@ const KEEP_OUT = [
 ];
 const DIGITS = '0123456789-';
 const UNIT_TEXT = 'km/h';
-/* The app's setting: {"on": true|false}; none (or one that does not read): on. */
+/* Preview setting. Missing or invalid settings leave it off. */
 const SETTING_FILE = `${DATA_DIR}/fullview.json`;
 /* Maps on cluster's map settings (patchd writes them, 0644): cluster 0 is
  * the map off on the cluster. */
@@ -283,11 +283,11 @@ class FullView extends EventEmitter {
         this.now = opts.now || Date.now;
         this.setInterval = opts.setInterval || setInterval;
         this.clearInterval = opts.clearInterval || clearInterval;
-        this.on_ = true;          /* the setting */
+        this.on_ = false;         /* F44 experimental preview: off on a fresh install */
         try {
             const v = JSON.parse(this.readFile(this.settingFile));
-            this.on_ = !(v && v.on === false);
-        } catch (e) { /* none kept yet: on */ }
+            this.on_ = !!(v && v.on === true);
+        } catch (e) { /* missing/invalid setting: off */ }
         this.clusterOn = true;    /* Maps on cluster has the map on the cluster */
         this.waze = null;         /* waze-on-cluster's last status; null: none */
         this.mapAt = -Infinity;   /* when it last showed the phone's map */
@@ -431,10 +431,23 @@ class FullView extends EventEmitter {
         if (kmh === null) {
             if (!this.badSpeed) this.log.warn(`full view: a speed value without speedVehicleCentreOfGravity: ${JSON.stringify(v)}`);
             this.badSpeed = true;
+            this.kmh = null;
+            this.speedAt = -Infinity;
+            this._update();
             return;
         }
         this.kmh = kmh;
         this.speedAt = this.now();
+        /* F44 preview: never host a panel when movement is reported. Disarm
+         * until the driver explicitly opts in again; no automatic return at
+         * a traffic light. Do not substitute the calculated speed for OEM
+         * instruments while driving. This is a conservative software guard,
+         * not a certified interlock or a substitute for testing parked in P. */
+        if (kmh !== 0 && this.on_) {
+            this.log.warn('F44 preview: movement detected; restoring BMW map and disarming');
+            this.setSetting(false);
+            return;
+        }
         this._update();
     }
 
@@ -688,7 +701,7 @@ class FullView extends EventEmitter {
         else if (this.hostRefused) code = 'mask';
         else if (this.waze && this.waze.bmw_route) code = 'route';
         else if (!this._mapOk(now)) code = 'map';
-        else if (this.kmh === null || now - this.speedAt > STALE_MS) code = 'speed';
+        else if (this.kmh !== 0 || now - this.speedAt > STALE_MS) code = 'speed';
         else if (!this._makeLayers()) code = 'font';
         const why = code ? WHY[code] : '';
         const show = !code;

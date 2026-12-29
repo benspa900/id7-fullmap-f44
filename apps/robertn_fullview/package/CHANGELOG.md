@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.2.2
+
+F44 stationary-only preview: off on fresh install or unreadable settings; immediately return to the native map and disarm on reported motion, and hide on invalid speed. No changes to the renderer or Maps on cluster. Not road-validated.
+
 ## 0.2.1
 
 Works with Maps on cluster installed from Robert's own source (robertnisipeanu/idrive-apps, 0.21.6 or later): this fork no longer publishes Maps on cluster, only what it adds. Needs Cluster renderer 0.11.91 of this fork, Robert's 0.11.6 with the fade along the dials.

@@ -210,15 +210,18 @@ async function main() {
     };
     require(path.join(HERE, MANIFEST.modules[0]));
 
-    /* ---- started: on by default ---- */
+    /* ---- fresh install is off by default ---- */
     await until('the page drawn', () => box.text !== null && line.text);
-    eq([box.text, box.selected], ['Map on the whole cluster', true], 'the box: ticked (on once installed)');
-    eq(line.text, 'Waiting for Cluster renderer', 'the line: cluster-render not there');
+    eq([box.text, box.selected], ['Map on the whole cluster', false], 'the box: unticked on fresh install');
+    eq(line.text, 'Off', 'the line: off');
+    box.press();
+    await until('opted in', () => box.selected && line.text === 'Waiting for Cluster renderer');
     ok(['de.bmw.infotainment.vehicle.Vehicle2 1', 'de.bmw.body.Light 1', 'de.bmw.infotainment.KombiIF 1',
         'de.bmw.infotainment.drivingexcitement.Efficiencytainment2 1', 'de.bmw.infotainment.hmi.hmicontext.HMIContext HMI_CID']
         .every((p) => built.indexOf(p) >= 0), `the speed, the stalk, the on-board computer and the language asked for (${built.join(', ')})`);
 
     /* ---- the box: off ---- */
+    await sleep(500); // respect the app's input deduplication window
     box.press();
     await until('off', () => line.text === 'Off');
     eq([box.selected, kept()], [false, { on: false }], 'pressed: unticked, kept off');

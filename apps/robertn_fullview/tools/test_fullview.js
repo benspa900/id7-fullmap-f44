@@ -113,7 +113,7 @@ const wazeStatus = (state, extra) => JSON.stringify(Object.assign({ ev: 'status'
 
 function rig(files) {
     const r = { now: 1000, intervals: [], logs: [] };
-    r.files = Object.assign({ [STATE]: 'cluster = 1\nhud = 0\n', [STATUS]: wazeStatus('showing') }, files || {});
+    r.files = Object.assign({ [SETTING]: '{"on":true}\n', [STATE]: 'cluster = 1\nhud = 0\n', [STATUS]: wazeStatus('showing') }, files || {});
     r.speed = { value: null, fail: false, subs: [] };
     r.someip = {
         buildTypedProxy: (iface, inst) => {
@@ -151,7 +151,7 @@ async function live(r) {
     r.view.start();
     await r.flush();
     FakeCr.last.hello({});
-    r.send(50);
+    r.send(0);
     await r.flush();
     return FakeCr.last;
 }
@@ -187,10 +187,12 @@ async function main() {
     eq([fv.STATE_FILE, fv.WAZE_STATUS], ['/var/opt/waze-on-cluster/map.state.conf', '/run/waze-on-cluster/status.json'],
         'Maps on cluster\'s map settings and waze-on-cluster\'s status');
 
-    /* ---- on by default ---- */
-    let r = rig();
-    eq(r.view.setting(), true, 'no setting kept: on');
+    /* ---- fresh install is off until explicitly enabled ---- */
+    let r = rig({ [SETTING]: undefined });
+    eq(r.view.setting(), false, 'no setting kept: off');
     r.view.start();
+    eq(FakeCr.last, null, 'fresh install: no renderer connection');
+    r.view.setSetting(true);
     ok(FakeCr.last && FakeCr.last.connected === 1 && FakeCr.last.app === 'robertn_fullview', 'on: connected to cluster-render as the app');
     await r.flush();
     eq(r.proxyFor, ['de.bmw.infotainment.vehicle.Vehicle2', '1'], 'the speed from Vehicle2');
@@ -202,7 +204,7 @@ async function main() {
     r = rig({ [SETTING]: '{"on":false}\n' });
     r.view.start();
     eq([r.view.setting(), FakeCr.last, r.line()], [false, null, 'Off'], 'kept off: nothing connected, Off');
-    eq(rig({ [SETTING]: 'not json' }).view.setting(), true, 'a setting that does not read: on');
+    eq(rig({ [SETTING]: 'not json' }).view.setting(), false, 'a setting that does not read: off');
 
     /* ---- the map off on the cluster ---- */
     r = rig({ [STATE]: 'cluster = 0\nhud = 1\n' });
@@ -217,7 +219,7 @@ async function main() {
     r.view.start();
     await r.flush();
     let cr = FakeCr.last;
-    r.send(50);
+    r.send(0);
     cr.hello({ hostMask: false });
     eq([r.code(), r.line(), cr.hosts.size, cr.sent], ['old', 'Update Cluster renderer', 0, []],
         'no host_mask: an older cluster-render, which would draw the map unmasked: nothing shown or hosted');
@@ -233,7 +235,7 @@ async function main() {
     eq([cr.hosts.size, cr.texts_().length, cr.effects().length], [0, 0, 0], 'nothing hosted, no text made, and no effect layer');
     let changes = 0;
     r.view.on('change', () => { changes++; });
-    r.send(50);
+    r.send(0);
     ok(changes >= 1 && r.code() === '', 'a speed: shown, told');
     eq(cr.shownCount(), 4, 'the speed, the unit and their shadows shown');
     eq(cr.effects().length, 0, 'no mask layer of the app\'s: cluster-render masks the map as it draws it');
@@ -254,7 +256,7 @@ async function main() {
     ok(texts.every((l) => CLASSES.indexOf(l.o.klass) >= 0), 'every layer of a known class');
     ok(texts.every((l) => l.o.target === 'panel' && l.o.klass === 'overlay' && l.o.x >= h.x && l.o.y >= h.y &&
         l.o.x + l.o.w <= h.x + h.w && l.o.y + l.o.h <= h.y + h.h), 'the readouts inside the host\'s rect, over the map');
-    eq(texts.map((l) => l.text).sort(), ['53', '53', 'km/h', 'km/h'], 'the speed as the stock speedometer reads it, and km/h');
+    eq(texts.map((l) => l.text).sort(), ['0', '0', 'km/h', 'km/h'], 'stationary preview readout and km/h');
     eq([...cr.layers.values()].filter((l) => l.kind === 'font').length, 4, 'four fonts: the digits, the unit and their shadows');
 
     /* ---- a standstill: no change told, the polled reads keep it ---- */
@@ -283,7 +285,7 @@ async function main() {
 
     /* ---- the phone's map not shown: after MAP_LOST_MS, not back before MAP_BACK_MS ---- */
     /* time passes with a fresh speed all along */
-    const later = async (ms) => { r.now += ms; r.send(50); r.tick(); await r.flush(); };
+    const later = async (ms) => { r.now += ms; r.send(0); r.tick(); await r.flush(); };
     r.files[STATUS] = wazeStatus('idle', { reason: 'no stream' });
     await later(fv.MAP_LOST_MS - 500);
     ok(r.view.status().shown, 'the map gone a moment (a host moves its layer): still on the whole cluster');
@@ -311,7 +313,7 @@ async function main() {
     eq([r.view.status().shown, cr.hosts.has('map'), cr.shownCount()], [false, false, 0], 'a stale speed: unhosted, the layers hidden');
     eq(r.line(), 'No speed from the car', 'the line: no speed');
     r.speed.fail = false;
-    r.send(80);
+    r.send(0);
     await r.flush();
     eq([r.view.status().shown, cr.hosts.has('map'), cr.shownCount()], [true, true, 4], 'the speed back: shown again');
     eq([cr.texts_().length, cr.effects().length], [4, 0], 'the same layers, none made again');
@@ -324,12 +326,12 @@ async function main() {
     cr.emit('refused', 'host', 0, 'mask_mode: the renderer cannot draw the mask');
     eq([r.view.status().shown, r.view.status().hosted, cr.shownCount(), r.code(), r.line()],
         [false, false, 0, 'mask', 'Update Cluster renderer'], 'the masked host refused: BMW\'s window, the line says so');
-    r.send(50);
+    r.send(0);
     r.tick();
     eq(cr.sent.filter((s) => s === 'host').length, hosts, 'not hosted again on the same connection');
     ok(r.logs.some((l) => /refused host: mask_mode: the renderer cannot draw the mask/.test(l)), 'logged');
     cr.hello({});
-    r.send(50);
+    r.send(0);
     eq([r.view.status().shown, cr.hosts.has('map')], [true, true], 'a hello again (another service): hosted again');
 
     /* ---- the connection lost ---- */
@@ -340,12 +342,12 @@ async function main() {
     eq([r.view.status().shown, cr.hosts.has('map'), cr.shownCount(), r.code()], [false, false, 0, 'render'],
         'disconnected: hidden and unhosted, so a reconnect brings back only what is wanted');
     cr.hello({ hostMask: false });
-    r.send(50);
+    r.send(0);
     await r.flush();
     eq([r.view.status().hosted, cr.hosts.size, r.code()], [false, 0, 'old'],
         'connected again to a service without host_mask (rolled back): not hosted, nothing replayed');
     cr.hello({ hostMask: true });
-    r.send(50);
+    r.send(0);
     await r.flush();
     eq([r.view.status().hosted, cr.hosts.get('map').mask_mode, cr.effects().length], [true, 1, 0],
         'and to one with it: shown, hosted with the mask');
@@ -366,7 +368,7 @@ async function main() {
     r.view.start();
     await r.flush();
     FakeCr.last.hello({});
-    r.send(30);
+    r.send(0);
     eq([r.view.status().shown, r.view.status().why, FakeCr.last.hosts.size], [false, 'no BMW font', 0], 'no BMW font: BMW\'s window');
     eq(r.line(), "BMW font can't be read (ENOENT, ENOENT, ENOENT)", 'the line: the font, with each path\'s reason');
     eq(fakeTtf.opened, ['/dev/shm/fullview/BMWTARG.ttf', '/dev/shm/waze-on-cluster/BMWTARG.ttf', '/fake/BMWTARG.ttf'],
@@ -374,10 +376,10 @@ async function main() {
     fakeTtf.have = new Set(['/dev/shm/waze-on-cluster/BMWTARG.ttf']);
     const tried = fakeTtf.opened.length;
     r.now += fv.FONT_RETRY_MS / 2;
-    r.send(30);
+    r.send(0);
     eq([r.view.status().shown, fakeTtf.opened.length], [false, tried], 'not tried again before FONT_RETRY_MS');
     r.now += fv.FONT_RETRY_MS;
-    r.send(30);
+    r.send(0);
     await r.flush();
     eq([r.view.status().shown, r.view.status().fontError, FakeCr.last.hosts.has('map')], [true, '', true],
         'tried again later (copied meanwhile): shown');
@@ -387,6 +389,21 @@ async function main() {
     fakeTtf.have = null;
     ok(r.logs.some((l) => /info: full view: the speed font: 11 glyphs, line \d+, atlas \d+x\d+/.test(l)) &&
         r.logs.some((l) => /the unit shadow font: 4 glyphs/.test(l)), 'each font logged with its glyphs and atlas');
+
+    /* ---- F44 stationary preview interlock ---- */
+    r = rig();
+    cr = await live(r);
+    ok(r.view.status().hosted, 'zero speed and opt-in permit preview');
+    r.send(0.1);
+    eq([r.view.setting(), r.view.status().hosted, cr.hosts.has('map')], [false, false, false], 'any reported motion disarms and unhosts');
+    r.send(0);
+    eq([r.view.setting(), r.view.status().hosted], [false, false], 'no automatic re-enable after stopping');
+    r.view.stop();
+    r = rig();
+    cr = await live(r);
+    r.speed.subs.forEach((cb) => cb({ speedVehicleCentreOfGravity: 65535 }));
+    eq([r.view.status().hosted, cr.hosts.has('map')], [false, false], 'invalid speed immediately unhosts');
+    r.view.stop();
 
     /* ---- a glyph that would draw a box ---- */
     const solid = (w, h, left, top) => ({ w, h, left: left || 0, top: top === undefined ? -h : top, advance: w + 2,

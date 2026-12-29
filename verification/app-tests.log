@@ -1,0 +1,15 @@
+--- test_bc_widget.js
+test_bc_widget: 50 checks passed
+--- test_fullview.js
+(no TrueType font on this machine: the parser not checked)
+test_fullview: 91 checks passed
+--- test_i18n.js
+i18n: 32 locales, 22 words, 3042 checks pass
+i18n: every locale has every word
+--- test_mask.js
+test_mask: 25 checks passed
+--- test_package.js
+test_package: 36 checks passed
+--- test_page.js
+test_page: 14 checks passed
+all 6 test files passed

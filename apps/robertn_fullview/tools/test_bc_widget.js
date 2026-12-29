@@ -259,9 +259,10 @@ async function main() {
     r.w.on('long', () => view.setSetting(!view.setting()));
     r.w.start();
     view.start();
+    view.setSetting(true);
     await flush(); await flush(); await flush();
     FakeCr.last.hello();
-    v.speedSubs.forEach((cb) => cb({ speedVehicleCentreOfGravity: 3200 }));
+    v.speedSubs.forEach((cb) => cb({ speedVehicleCentreOfGravity: 0 }));
     await flush();
     const cr = FakeCr.last;
     const texts = () => [...cr.layers.values()].filter((l) => l.kind === 'text');
@@ -289,7 +290,7 @@ async function main() {
     r.c.advance(100);
     r.s.send('IndicatorSteeringColumn', stalk(0));
     eq(at(W.x, W.title).text, 'Range', 'BC pressed while the pages are hidden: no page turned');
-    v.speedSubs.forEach((cb) => cb({ speedVehicleCentreOfGravity: 3200 }));
+    v.speedSubs.forEach((cb) => cb({ speedVehicleCentreOfGravity: 0 }));
     await flush();
     eq(texts().filter((l) => l.visible).length, 18, 'a speed again: all shown again');
     r.w.next(); r.w.next();
@@ -318,7 +319,7 @@ async function main() {
     r.s.send('IndicatorSteeringColumn', stalk(0));
     eq([view.setting(), files['/fake/fullview.json']], [true, '{"on":true}\n'], 'held again: on, kept');
     FakeCr.last.hello();
-    v.speedSubs.forEach((cb) => cb({ speedVehicleCentreOfGravity: 3200 }));
+    v.speedSubs.forEach((cb) => cb({ speedVehicleCentreOfGravity: 0 }));
     await flush();
     const cr2 = FakeCr.last;
     ok(cr2 !== cr && view.status().hosted, 'connected anew: the map on the whole cluster again');

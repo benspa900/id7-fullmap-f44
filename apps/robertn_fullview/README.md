@@ -1,5 +1,7 @@
 # Map on whole cluster (robertn_fullview)
 
+> **F44 preview 0.2.2 — parked testing only.** Off on a new install; motion reported by Vehicle2 restores the original map and disarms the preview. Unknown or invalid speed hides it. Keep the vehicle in P with the parking brake applied. The guard is experimental, not a certified interlock. This build has not been tested on a vehicle.
+
 The CarPlay or Android Auto map that Maps on cluster shows in BMW's map
 window, over the whole instrument cluster instead: the map fills the middle
 of the cluster and fades out along the dials, BMW's own dial rings and
@@ -14,9 +16,7 @@ puts everything back as it was.
 ## Using it
 
 The app's page has one box, **Map on the whole cluster**, and a line under
-it that says where the map is or why it is still in BMW's window. The box
-is ticked once the app is installed (installing it is the choice); untick it
-to keep the map in BMW's window.
+it that says where the map is or why it is still in BMW's window. The box is **unticked on a fresh install**. Tick it only when parked to preview the enlarged map; untick it to return to BMW's window. Reported motion disarms the preview.
 
 The **BC button** on the turn-signal stalk, while the map is on the whole
 cluster, turns the on-board computer's pages on the right: average
@@ -123,7 +123,7 @@ every layer is hidden and the host ended, so the map goes back to BMW's
   gives up (a host moves waze-on-cluster's layer, which waits a moment), and
   after that it is not back for 5 s. So the speed never sits over BMW's
   gauges with no map under it for long;
-- a speed read in the last 2 s (read every 0.5 s, so a car standing still
+- a valid zero speed read in the last 2 s (read every 0.5 s, so a car standing still
   counts);
 - the BMW font read.
 

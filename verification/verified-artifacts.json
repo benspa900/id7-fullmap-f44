@@ -1,0 +1,45 @@
+{
+  "source": "sorinacio/idrive-apps",
+  "commit": "371543ec6a9b32ec4f6df7d3f3a2235db190f5e8",
+  "artifacts": [
+    {
+      "id": "cluster-render",
+      "version": "0.11.91",
+      "name": "cluster-render@0.11.91.tgz",
+      "size": 1213704,
+      "sha256": "5f312e1e1852857cb78f6088ab35345a43192afaaee77e15eed70b23d04b47b5",
+      "url": "https://github.com/sorinacio/idrive-apps/releases/download/cluster-render%400.11.91/cluster-render%400.11.91.tgz",
+      "members": 9,
+      "requires": {
+        "mgu-deploy": "0.4.0"
+      }
+    },
+    {
+      "id": "fullview",
+      "version": "0.1.0",
+      "name": "fullview@0.1.0.tgz",
+      "size": 20967,
+      "sha256": "051bdf523bb383e986b30ff91b8d61b3834e275fa943f3f63c77789f9b9603f2",
+      "url": "https://github.com/sorinacio/idrive-apps/releases/download/fullview%400.1.0/fullview%400.1.0.tgz",
+      "members": 6,
+      "requires": {
+        "mgu-deploy": "0.8.35",
+        "cluster-render": "0.9.7"
+      }
+    },
+    {
+      "id": "robertn_fullview",
+      "version": "0.2.1",
+      "name": "robertn_fullview@0.2.1.tgz",
+      "size": 74537,
+      "sha256": "8f52c5072e167a6f93e24f3061f22ed89f2a00b6b61458838977b6ff3c605385",
+      "url": "https://github.com/sorinacio/idrive-apps/releases/download/robertn_fullview%400.2.1/robertn_fullview%400.2.1.tgz",
+      "members": 92,
+      "requires": {
+        "cluster-render": "0.11.91",
+        "waze-on-cluster": "0.21.6",
+        "fullview": "0.1.0"
+      }
+    }
+  ]
+}
