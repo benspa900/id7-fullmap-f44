@@ -44,6 +44,9 @@ const OUT = path.join(__dirname, 'out');
 const PACKER = path.join('release', 'tool_artifact.js');
 // published to GitHub only with a passing release-check/<id> status on its source (release/README.md)
 const GATED = ['waze-on-cluster'];
+// this fork's catalog leaves these to upstream's (robertnisipeanu/idrive-apps):
+// a car takes them from there, and this fork's own components from here
+const NOT_PUBLISHED = ['waze-on-cluster', 'robertn_waze_cluster'];
 // how long a publish waits for the release checks that have no result yet, and how often it looks
 const CHECK_WAIT_MINUTES = 60;
 const CHECK_POLL_MS = 20000;
@@ -1151,8 +1154,9 @@ function cmdPublish(ids, dryRun, stamped) {
     const completable = releases.filter((r) => !r.draft).map((r) => r.tag);
     const current = new Map(published.components.map((e) => [e.id, e]));
     // the catalog lists what the repository has: a component removed from it
-    // (or renamed) leaves the catalog too
-    const all = components();
+    // (or renamed) leaves the catalog too, and so does one this fork leaves
+    // to its upstream (NOT_PUBLISHED)
+    const all = components().filter((c) => !NOT_PUBLISHED.includes(c.id));
     const inRepo = new Set(all.map((c) => c.id));
     const removed = [...current.keys()].filter((id) => !inRepo.has(id));
     removed.forEach((id) => current.delete(id));
@@ -1161,7 +1165,12 @@ function cmdPublish(ids, dryRun, stamped) {
         // tagged but not in the catalog (a publish that stopped part-way)
         const lagging = all.filter((c) => tagExists(`${c.id}@${c.version}`, REPO) &&
             (!current.has(c.id) || current.get(c.id).version !== c.version));
-        ids = [...new Set(fs.readFileSync(STAMPED, 'utf8').split(/\s+/).filter(Boolean).concat(lagging.map((c) => c.id)))];
+        ids = [...new Set(fs.readFileSync(STAMPED, 'utf8').split(/\s+/).filter(Boolean).concat(lagging.map((c) => c.id)))]
+            .filter((id) => !NOT_PUBLISHED.includes(id));
+    }
+    const upstreams = ids.filter((id) => NOT_PUBLISHED.includes(id));
+    if (upstreams.length) {
+        throw new Error(`${upstreams.join(', ')}: published by upstream only, not from this fork (NOT_PUBLISHED)`);
     }
     const staging = fs.mkdtempSync(path.join(os.tmpdir(), 'mgu-publish-'));
     let stagingB = null;
@@ -1204,7 +1213,8 @@ function cmdPublish(ids, dryRun, stamped) {
         if (skipped.length) {
             process.exitCode = 1;
         }
-        const unmet = unmetRequires(uploads, current, [...inRepo, ...removed]);
+        // a requirement on an upstream component comes from upstream's catalog
+        const unmet = unmetRequires(uploads, current, [...inRepo, ...removed].filter((id) => !NOT_PUBLISHED.includes(id)));
         if (unmet.length) {
             throw new Error(`nothing published: ${unmet.join('; ')}`);
         }
